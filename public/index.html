@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sri Sangameshwara Suppliers</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Boxicons for icons -->
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar" style="min-height: 3.5cm; padding: 0.5rem 5%; position: relative; display: flex; align-items: center; justify-content: center;">
+        
+        <!-- Left Corner (Owner Contact Details) -->
+        <div class="contact-card" style="position: absolute; left: 5%; display: flex; flex-direction: column; gap: 0.4rem; background: var(--white); padding: 0.8rem 1.2rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border-left: 4px solid var(--primary);">
+            <div style="font-size: 1.1rem; color: var(--dark); font-weight: 700;">Koka Sreekanth</div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; color: var(--gray);">
+                <i class='bx bxs-phone-call' style="color: var(--primary); font-size: 1.2rem;"></i> +91 9703897663
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; color: var(--gray);">
+                <i class='bx bxs-map' style="color: var(--danger); font-size: 1.2rem;"></i> Konakondla
+            </div>
+        </div>
+
+        <!-- Center Logo Section -->
+        <div class="logo" style="display: flex; align-items: center; justify-content: center; gap: 1rem;">
+            <!-- Left Side (God Photo) -->
+            <img src="images/god.jpeg" alt="God Photo" style="height: 2.2cm; width: 2.2cm; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary);">
+            
+            <!-- Center Title -->
+            <h1 style="font-size: 2.8rem; text-align: center; background: linear-gradient(90deg, #ff007f, #7928ca, #ff007f); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); margin: 0 1rem; line-height: 1.2;">
+                Sri Sangameshwara Suppliers
+            </h1>
+            
+            <!-- Right Side (Owner Photo) -->
+            <img src="images/owner.jpeg" alt="Owner Photo" style="height: 2.2cm; width: 2.2cm; border-radius: 50%; object-fit: cover; border: 3px solid var(--secondary);">
+        </div>
+
+        <!-- Highlighted Cart Section (Right Corner) -->
+        <div class="cart-wrapper" style="position: absolute; right: 5%; display: flex; align-items: center; gap: 0.5rem; background: var(--primary-light); padding: 0.5rem 1rem; border-radius: 50px; cursor: pointer; color: white; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);" onclick="window.location.href='checkout.html'">
+            <span style="font-weight: 600; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px;">Order Now</span>
+            <div style="position: relative;">
+                <i class='bx bx-shopping-bag' style="font-size: 1.8rem;"></i>
+                <span id="cart-count" style="position: absolute; top: -5px; right: -8px; background: var(--secondary); color: white; font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 50%; border: 2px solid var(--primary-light);">0</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="hero" style="background: url('https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&q=80&w=1200') center/cover;">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1>Make Your Event Unforgettable</h1>
+            <p>Premium Utensils, Decorations, Lighting, & Stage Setup</p>
+            <div class="hero-buttons">
+                <a href="items.html" class="btn btn-primary">View Items</a>
+                <a href="#contact" class="btn btn-secondary">Contact Us</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mini Gallery / Featured -->
+    <section class="featured-section" style="padding-top: 2rem;">
+        <h2 class="section-title">Our Services</h2>
+        <div class="featured-grid">
+            <a href="items.html?category=Utensils" class="feature-item" style="text-decoration: none; color: inherit; cursor: pointer;">
+                <div class="feature-icon"><i class='bx bx-restaurant'></i></div>
+                <h3>Utensils</h3>
+                <p>Complete catering equipment</p>
+            </a>
+            <a href="items.html?category=Lighting" class="feature-item" style="text-decoration: none; color: inherit; cursor: pointer;">
+                <div class="feature-icon"><i class='bx bx-bulb'></i></div>
+                <h3>Lighting</h3>
+                <p>Ambient and stage lights</p>
+            </a>
+            <a href="items.html?category=Decoration" class="feature-item" style="text-decoration: none; color: inherit; cursor: pointer;">
+                <div class="feature-icon"><i class='bx bx-star'></i></div>
+                <h3>Decorations</h3>
+                <p>Floral and aesthetic setups</p>
+            </a>
+            <a href="items.html?category=Stage Setup" class="feature-item" style="text-decoration: none; color: inherit; cursor: pointer;">
+                <div class="feature-icon"><i class='bx bx-building-house'></i></div>
+                <h3>Stage Setup</h3>
+                <p>Premium wedding stages</p>
+            </a>
+        </div>
+    </section>
+
+    <!-- Shop Profile Section -->
+    <section class="shop-profile-section" style="padding: 4rem 5%; margin: 2rem 5% 4rem; background: var(--white); display: flex; gap: 3rem; align-items: stretch; flex-wrap: wrap; border-radius: var(--radius); box-shadow: var(--shadow);">
+        <div class="shop-image" style="flex: 1; min-width: 300px; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-soft); display: flex; align-items: center; background: #f8fafc; justify-content: center;">
+            <img src="images/shop.png" alt="Sri Sangameshwara Suppliers Storefront" style="width: 100%; height: auto; display: block; object-fit: contain; max-height: 600px;">
+        </div>
+        <div class="shop-details" style="flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 1.5rem;">
+            
+            <!-- Owner Profile -->
+            <div style="display: flex; align-items: center; gap: 2rem; background: var(--light); padding: 1.5rem; border-radius: var(--radius); border-left: 5px solid var(--secondary);">
+                <img src="images/owner.jpeg" alt="Owner Koka Sreekanth" style="width: 140px; height: 140px; border-radius: 50%; object-fit: cover; border: 4px solid var(--secondary); box-shadow: var(--shadow-soft);">
+                <div>
+                    <h2 style="margin: 0; color: var(--dark); font-size: 1.6rem;">Koka Sreekanth</h2>
+                    <p style="margin: 0 0 0.2rem 0; color: var(--primary); font-weight: 600;">Shop Owner</p>
+                    <p style="margin: 0; color: var(--gray); font-size: 0.95rem; display: flex; align-items: center; gap: 0.4rem;">
+                        <i class='bx bx-phone-call' style="color: var(--dark);"></i> +91 9703897663
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Location Details -->
+            <div style="background: var(--light); padding: 1.5rem; border-radius: var(--radius); box-shadow: var(--shadow-soft); border-left: 5px solid var(--primary);">
+                <h3 style="margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; color: var(--dark); font-size: 1.2rem;">
+                    <i class='bx bxs-map' style="color: var(--danger); font-size: 1.6rem;"></i> Our Location
+                </h3>
+                <p style="margin-bottom: 1.5rem; color: var(--gray); font-size: 0.95rem; line-height: 1.5;">
+                    Main road, opposite to Canara Bank, Konakondla, Vajrakarur Mandal, Anantapur District, Andhra Pradesh, 515842, India.
+                </p>
+                <a href="https://maps.app.goo.gl/vQEbtW3MQHqQmMhJ8" target="_blank" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; padding: 0.6rem 1.2rem;">
+                    <i class='bx bx-navigation'></i> View on Google Maps
+                </a>
+            </div>
+            
+            <!-- Contact Actions -->
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                <a href="https://wa.me/919703897663" target="_blank" class="btn btn-primary" style="flex: 1; min-width: 150px; background: linear-gradient(135deg, #25D366, #128C7E); box-shadow: 0 4px 15px rgba(37, 211, 102, 0.4); display: flex; justify-content: center; align-items: center; gap: 0.5rem;">
+                    <i class='bx bxl-whatsapp' style="font-size: 1.2rem;"></i> WhatsApp Us
+                </a>
+                <a href="tel:+919703897663" class="btn btn-secondary outline" style="flex: 1; min-width: 150px; display: flex; justify-content: center; align-items: center; gap: 0.5rem;">
+                    <i class='bx bx-phone-call' style="font-size: 1.2rem;"></i> Call Now
+                </a>
+            </div>
+
+        </div>
+    </section>
+
+    <footer id="contact" class="footer">
+        <h2>Sri Sangameshwara Suppliers</h2>
+        <p>Your trusted partner for grand celebrations.</p>
+        <div class="socials">
+            <a href="https://wa.me/919703897663" target="_blank" class="social-icon"><i class='bx bxl-whatsapp'></i></a>
+            <a href="#" class="social-icon"><i class='bx bxl-facebook'></i></a>
+            <a href="#" class="social-icon"><i class='bx bxl-instagram'></i></a>
+        </div>
+        <p class="copyright">&copy; 2026 Sri Sangameshwara Suppliers. All Rights Reserved.</p>
+    </footer>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

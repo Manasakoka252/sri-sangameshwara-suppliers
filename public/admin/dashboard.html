@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Sri Sangameshwara Suppliers</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body class="admin-dashboard-body">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3>Admin Panel</h3>
+            <i class='bx bx-menu' id="sidebar-toggle"></i>
+        </div>
+        <ul class="sidebar-menu">
+            <li class="active" onclick="switchTab('orders', this)"><i class='bx bx-list-ul'></i> <span>Orders</span>
+            </li>
+            <li onclick="switchTab('inventory', this)"><i class='bx bx-box'></i> <span>Inventory</span></li>
+            <li onclick="logout()"><i class='bx bx-log-out'></i> <span>Logout</span></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Navbar -->
+        <header class="topbar">
+            <h2>Welcome Admin</h2>
+        </header>
+
+        <div class="content-area">
+
+            <!-- Orders Tab -->
+            <section id="orders-tab" class="tab-content active">
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <h3>Recent Booking Requests</h3>
+                        <button class="btn btn-secondary btn-sm" onclick="fetchOrders()"><i class='bx bx-refresh'></i>
+                            Refresh</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Customer</th>
+                                    <th>Event Date</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-tbody">
+                                <!-- Orders injected here -->
+                                <tr>
+                                    <td colspan="6" class="text-center">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Inventory Tab -->
+            <section id="inventory-tab" class="tab-content">
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <h3>Inventory Management</h3>
+                        <button class="btn btn-primary btn-sm" onclick="showAddItemModal()"><i class='bx bx-plus'></i>
+                            Add New Item</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Image</th>
+                                    <th>Name</th>
+                                    <th>Category</th>
+                                    <th>Price/Day</th>
+                                    <th>Stock</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-tbody">
+                                <!-- Items injected here -->
+                                <tr>
+                                    <td colspan="6" class="text-center">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Add/Edit Item Modal -->
+    <div id="item-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="modal-title">Add New Item</h3>
+            <form id="item-form" enctype="multipart/form-data">
+                <input type="hidden" id="edit-item-id">
+                <div class="input-group">
+                    <label>Item Name</label>
+                    <input type="text" id="itemName" required>
+                </div>
+                <div class="input-group">
+                    <label>Category</label>
+                    <select id="itemCategory" required class="form-select">
+                        <option value="Utensils">Utensils</option>
+                        <option value="Decoration">Decoration</option>
+                        <option value="Lighting">Lighting</option>
+                        <option value="Stage Setup">Stage Setup</option>
+                    </select>
+                </div>
+                <div class="input-group-row">
+                    <div class="input-group half">
+                        <label>Price (per day)</label>
+                        <input type="number" id="itemPrice" required min="0">
+                    </div>
+                    <div class="input-group half">
+                        <label>Initial Stock</label>
+                        <input type="number" id="itemStock" required min="0">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Image Upload</label>
+                    <input type="file" id="itemImage" accept="image/*">
+                    <small class="text-gray" id="edit-img-notice" style="display:none;">Leave blank to keep existing
+                        image</small>
+                </div>
+
+                <div class="d-flex mt-2" style="gap:1rem;">
+                    <button type="submit" class="btn btn-primary flex-1">Save Item</button>
+                    <button type="button" class="btn btn-secondary flex-1"
+                        onclick="closeModal('item-modal')">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div id="order-details-modal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <h3>Order Details #<span id="od-id"></span></h3>
+            <div id="od-content" style="margin: 1.5rem 0; line-height: 1.8;">
+                <!-- Content injected here -->
+            </div>
+            <div class="d-flex mt-2" style="gap:1rem;">
+                <button type="button" class="btn btn-success flex-1" onclick="updateOrderStatus('confirmed')">Confirm
+                    Order</button>
+                <button type="button" class="btn flex-1" style="background:var(--danger); color:white"
+                    onclick="updateOrderStatus('rejected')">Reject</button>
+                <button type="button" class="btn btn-secondary flex-1"
+                    onclick="closeModal('order-details-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/admin.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!localStorage.getItem('admin_token')) {
+                window.location.href = 'login.html';
+                return;
+            }
+            fetchOrders();
+            fetchInventory();
+        });
+    </script>
+</body>
+
+</html>

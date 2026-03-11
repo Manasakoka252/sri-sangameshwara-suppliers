@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout | Sri Sangameshwara Suppliers</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-light">
+    <nav class="navbar">
+        <div class="logo" onclick="window.location.href='items.html'" style="cursor: pointer;">
+            <i class='bx bx-arrow-back'></i> Back to Items
+        </div>
+    </nav>
+
+    <div class="container page-content">
+        <h2 class="page-title">Booking Request</h2>
+
+        <div class="checkout-layout">
+            <!-- Order Summary -->
+            <div class="order-summary card glass-card">
+                <h3>Selected Items</h3>
+                <div id="checkout-items-list" class="checkout-items-list">
+                    <!-- Items injected here -->
+                </div>
+                <div class="total-row">
+                    <span>Total per day:</span>
+                    <span id="daily-total" class="price">₹0</span>
+                </div>
+            </div>
+
+            <!-- Booking Form -->
+            <div class="booking-form card glass-card">
+                <h3>Your Details</h3>
+                <form id="checkout-form">
+                    <div class="input-group">
+                        <label>Full Name</label>
+                        <input type="text" id="custName" required placeholder="John Doe">
+                    </div>
+                    <div class="input-group">
+                        <label>Phone Number (WhatsApp)</label>
+                        <input type="tel" id="custPhone" required placeholder="+91 9703897663">
+                    </div>
+                    <div class="input-group">
+                        <label>Address</label>
+                        <textarea id="custAddress" rows="2" required placeholder="Your home address"></textarea>
+                    </div>
+                    
+                    <h3 class="mt-2">Event Details</h3>
+                    <div class="input-group">
+                        <label>Event Location</label>
+                        <input type="text" id="eventLocation" required placeholder="Hall Name / Ground">
+                    </div>
+                    <div class="input-group-row">
+                        <div class="input-group half">
+                            <label>Event Date</label>
+                            <input type="date" id="eventDate" required>
+                        </div>
+                        <div class="input-group half">
+                            <label>Rental Days</label>
+                            <input type="number" id="rentalDays" required min="1" value="1" onchange="calculateGrandTotal()">
+                        </div>
+                    </div>
+
+                    <div class="grand-total-box">
+                        <span>Estimated Total:</span>
+                        <span id="grand-total" class="price-large">₹0</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-full mt-2">Submit Booking via WhatsApp</button>
+                    <button type="button" class="btn btn-secondary btn-full mt-1 outline" onclick="submitToSystem()">Submit to Shop Only</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="modal">
+        <div class="modal-content text-center">
+            <i class='bx bxs-check-circle text-success' style="font-size: 4rem;"></i>
+            <h2>Booking Submitted!</h2>
+            <p>Your request has been sent to the owner. They will contact you shortly to confirm.</p>
+            <button class="btn btn-primary mt-2" onclick="window.location.href='index.html'">Return Home</button>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCheckoutItems();
+            
+            document.getElementById('checkout-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                submitOrder(true); // true = open whatsapp
+            });
+        });
+
+        function submitToSystem() {
+            if(document.getElementById('checkout-form').checkValidity()){
+                submitOrder(false); // false = just save to DB
+            } else {
+                document.getElementById('checkout-form').reportValidity();
+            }
+        }
+    </script>
+</body>
+</html>
