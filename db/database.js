@@ -16,7 +16,22 @@ const initDB = () => {
                 category TEXT NOT NULL,
                 price REAL NOT NULL,
                 quantity INTEGER NOT NULL,
-                image TEXT
+                image TEXT,
+                has_variations INTEGER DEFAULT 0
+            )`, (err) => {
+                if (err) reject(err);
+                
+                // Attempt to add column for existing databases (fails silently if exists)
+                db.run("ALTER TABLE items ADD COLUMN has_variations INTEGER DEFAULT 0", () => {});
+            });
+
+            // Create Item Variations Table
+            db.run(`CREATE TABLE IF NOT EXISTS item_variations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                item_id INTEGER,
+                size_label TEXT NOT NULL,
+                price REAL NOT NULL,
+                FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
             )`, (err) => {
                 if (err) reject(err);
             });
@@ -32,6 +47,16 @@ const initDB = () => {
                 rental_days INTEGER NOT NULL,
                 total_amount REAL NOT NULL,
                 status TEXT DEFAULT 'pending',
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )`, (err) => {
+                if (err) reject(err);
+            });
+
+            // Create Events Gallery Table
+            db.run(`CREATE TABLE IF NOT EXISTS events_gallery (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_name TEXT NOT NULL,
+                image_path TEXT NOT NULL,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
             )`, (err) => {
                 if (err) reject(err);

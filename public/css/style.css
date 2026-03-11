@@ -220,8 +220,18 @@ h1, h2, h3 { font-weight: 700; line-height: 1.2; }
 
 .items-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 2rem;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1.5rem;
+}
+
+@media (max-width: 480px) {
+    .items-grid {
+        grid-template-columns: 1fr;
+        gap: 1.2rem;
+    }
+    .container {
+        padding: 0 4%;
+    }
 }
 .item-card {
     background: var(--white);
@@ -243,7 +253,7 @@ h1, h2, h3 { font-weight: 700; line-height: 1.2; }
     justify-content: center;
     color: #94a3b8;
 }
-.item-image img { width: 100%; height: 100%; object-fit: cover; }
+.item-image img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .item-badge {
     position: absolute;
     top: 10px; right: 10px;
@@ -427,4 +437,131 @@ h1, h2, h3 { font-weight: 700; line-height: 1.2; }
     .page-title { font-size: 1.8rem; }
     .info-section { flex-direction: column; margin-top: 0; padding-top: 2rem; }
     .info-card { min-width: 100%; }
+    
+    /* Form fields stacking on mobile */
+    .input-group-row {
+        flex-direction: column;
+        gap: 0;
+    }
+    
+    /* Make Admin Modal and Modals generally fully responsive */
+    .modal-content {
+        padding: 1.5rem;
+        width: 95%;
+    }
+}
+
+/* ===== CUSTOM DESKTOP & MOBILE HEADER FIX ===== */
+.main-nav {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.5cm;
+    padding: 0.5rem 5%;
+}
+
+.contact-card {
+    position: absolute;
+    left: 5%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    background: var(--white);
+    padding: 0.8rem 1.2rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    border-left: 4px solid var(--primary);
+}
+
+.cart-wrapper {
+    position: absolute;
+    right: 5%;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--primary-light);
+    padding: 0.5rem 1rem;
+    border-radius: 50px;
+    cursor: pointer;
+    color: white;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+
+.logo.main-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.logo.main-logo img {
+    height: 2.2cm;
+    width: 2.2cm;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.logo.main-logo img.god-img {
+    border: 3px solid var(--primary);
+}
+
+.logo.main-logo img.owner-img {
+    border: 3px solid var(--secondary);
+}
+
+.logo.main-logo h1 {
+    font-size: 2.8rem;
+    text-align: center;
+    background: linear-gradient(90deg, #ff007f, #7928ca, #ff007f);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+    margin: 0 1rem;
+    line-height: 1.2;
+}
+
+@media (max-width: 1024px) {
+    .main-nav {
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 1.2rem;
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+        height: auto;
+    }
+    .contact-card {
+        display: none !important;
+    }
+    .cart-wrapper {
+        position: static;
+        width: 100%;
+        max-width: 400px;
+        justify-content: center;
+        flex-direction: row;
+        align-items: center;
+        padding: 0.6rem;
+    }
+    .logo.main-logo {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+    .logo.main-logo h1 {
+        font-size: 2rem;
+        width: 100%;
+        order: 3;
+        margin-top: 0.5rem;
+    }
+    .logo.main-logo img.god-img {
+        order: 1;
+        height: 1.8cm;
+        width: 1.8cm;
+    }
+    .logo.main-logo img.owner-img {
+        order: 2;
+        height: 1.8cm;
+        width: 1.8cm;
+    }
 }

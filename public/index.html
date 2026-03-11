@@ -15,10 +15,10 @@
 </head>
 <body>
     <!-- Navbar -->
-    <nav class="navbar" style="min-height: 3.5cm; padding: 0.5rem 5%; position: relative; display: flex; align-items: center; justify-content: center;">
+    <nav class="navbar main-nav">
         
         <!-- Left Corner (Owner Contact Details) -->
-        <div class="contact-card" style="position: absolute; left: 5%; display: flex; flex-direction: column; gap: 0.4rem; background: var(--white); padding: 0.8rem 1.2rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border-left: 4px solid var(--primary);">
+        <div class="contact-card">
             <div style="font-size: 1.1rem; color: var(--dark); font-weight: 700;">Koka Sreekanth</div>
             <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; color: var(--gray);">
                 <i class='bx bxs-phone-call' style="color: var(--primary); font-size: 1.2rem;"></i> +91 9703897663
@@ -29,21 +29,21 @@
         </div>
 
         <!-- Center Logo Section -->
-        <div class="logo" style="display: flex; align-items: center; justify-content: center; gap: 1rem;">
+        <div class="logo main-logo">
             <!-- Left Side (God Photo) -->
-            <img src="images/god.jpeg" alt="God Photo" style="height: 2.2cm; width: 2.2cm; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary);">
+            <img src="images/god.jpeg" alt="God Photo" class="god-img">
             
             <!-- Center Title -->
-            <h1 style="font-size: 2.8rem; text-align: center; background: linear-gradient(90deg, #ff007f, #7928ca, #ff007f); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); margin: 0 1rem; line-height: 1.2;">
+            <h1>
                 Sri Sangameshwara Suppliers
             </h1>
             
             <!-- Right Side (Owner Photo) -->
-            <img src="images/owner.jpeg" alt="Owner Photo" style="height: 2.2cm; width: 2.2cm; border-radius: 50%; object-fit: cover; border: 3px solid var(--secondary);">
+            <img src="images/owner.jpeg" alt="Owner Photo" class="owner-img">
         </div>
 
         <!-- Highlighted Cart Section (Right Corner) -->
-        <div class="cart-wrapper" style="position: absolute; right: 5%; display: flex; align-items: center; gap: 0.5rem; background: var(--primary-light); padding: 0.5rem 1rem; border-radius: 50px; cursor: pointer; color: white; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);" onclick="window.location.href='checkout.html'">
+        <div class="cart-wrapper" onclick="window.location.href='checkout.html'">
             <span style="font-weight: 600; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px;">Order Now</span>
             <div style="position: relative;">
                 <i class='bx bx-shopping-bag' style="font-size: 1.8rem;"></i>
@@ -135,6 +135,16 @@
             </div>
 
         </div>
+        </div>
+    </section>
+
+    <!-- Past Events Gallery Section -->
+    <section class="gallery-section" style="padding: 4rem 5%; background: var(--white);">
+        <h2 class="section-title text-center" style="margin-bottom: 2rem;">Our Past Events</h2>
+        <div id="customer-gallery-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
+            <!-- Fetched automatically -->
+            <p class="text-center" style="grid-column: 1/-1; color: var(--gray);">Loading gallery...</p>
+        </div>
     </section>
 
     <footer id="contact" class="footer">
@@ -149,5 +159,35 @@
     </footer>
 
     <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Fetch and render Past Events Gallery
+            fetch('/api/gallery')
+                .then(res => res.json())
+                .then(data => {
+                    const grid = document.getElementById('customer-gallery-grid');
+                    if (!grid) return;
+                    
+                    if (data.length === 0) {
+                        grid.innerHTML = '<p class="text-center" style="grid-column: 1/-1; color: var(--gray);">Gallery coming soon!</p>';
+                        return;
+                    }
+                    
+                    grid.innerHTML = data.map(item => `
+                        <div style="border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: transform 0.3s;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+                            <img src="${item.image_path}" alt="${item.event_name}" style="width: 100%; height: 220px; object-fit: cover; display: block;">
+                            <div style="padding: 1rem; background: var(--light);">
+                                <h3 style="margin:0; font-size: 1.1rem; color: var(--dark); text-align: center;">${item.event_name}</h3>
+                            </div>
+                        </div>
+                    `).join('');
+                })
+                .catch(err => {
+                    console.error('Failed to load gallery', err);
+                    const grid = document.getElementById('customer-gallery-grid');
+                    if (grid) grid.innerHTML = '<p class="text-center" style="grid-column: 1/-1; color: var(--danger);">Unable to load gallery right now.</p>';
+                });
+        });
+    </script>
 </body>
 </html>

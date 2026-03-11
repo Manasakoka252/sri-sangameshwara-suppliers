@@ -26,44 +26,89 @@ const upload = multer({ storage });
 
 // Get all items
 router.get('/items', (req, res) => {
-    getDB().all('SELECT * FROM items', [], (err, rows) => {
+    const db = getDB();
+    db.all('SELECT * FROM items', [], (err, items) => {
         if (err) return res.status(500).json({ error: err.message });
-        res.json(rows);
+        
+        db.all('SELECT * FROM item_variations', [], (err, variations) => {
+            if (err) return res.status(500).json({ error: err.message });
+            
+            // Attach variations to each item
+            items.forEach(item => {
+                item.variations = variations.filter(v => v.item_id === item.id);
+            });
+            
+            res.json(items);
+        });
     });
 });
 
 // Add an item (Admin)
 router.post('/items', upload.single('image'), (req, res) => {
-    const { name, category, price, quantity } = req.body;
+    const { name, category, price, quantity, has_variations } = req.body;
+    const hasVarInt = has_variations === 'true' ? 1 : 0;
+    let variations = [];
+    try {
+        if (req.body.variations) variations = JSON.parse(req.body.variations);
+    } catch(e) {}
+    
     const image = req.file ? '/uploads/' + req.file.filename : null;
 
-    getDB().run(
-        'INSERT INTO items (name, category, price, quantity, image) VALUES (?, ?, ?, ?, ?)',
-        [name, category, price, quantity, image],
+    const db = getDB();
+    db.run(
+        'INSERT INTO items (name, category, price, quantity, image, has_variations) VALUES (?, ?, ?, ?, ?, ?)',
+        [name, category, price, quantity, image, hasVarInt],
         function (err) {
             if (err) return res.status(500).json({ error: err.message });
-            res.json({ id: this.lastID });
+            
+            const itemId = this.lastID;
+            if (hasVarInt && variations.length > 0) {
+                const insertVar = db.prepare('INSERT INTO item_variations (item_id, size_label, price) VALUES (?, ?, ?)');
+                variations.forEach(v => {
+                    insertVar.run(itemId, v.sizeLabel, v.price);
+                });
+                insertVar.finalize();
+            }
+            
+            res.json({ id: itemId });
         }
     );
 });
 
 // Delete an item (Admin)
 router.delete('/items/:id', (req, res) => {
-    getDB().run('DELETE FROM items WHERE id = ?', [req.params.id], function (err) {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json({ deleted: this.changes });
+    const db = getDB();
+    db.run('DELETE FROM item_variations WHERE item_id = ?', [req.params.id], (err) => {
+        db.run('DELETE FROM items WHERE id = ?', [req.params.id], function (err) {
+            if (err) return res.status(500).json({ error: err.message });
+            res.json({ deleted: this.changes });
+        });
     });
 });
 
 // Update item stock/price (Admin)
 router.put('/items/:id', (req, res) => {
-    const { name, category, price, quantity } = req.body;
-    getDB().run(
-        'UPDATE items SET name = ?, category = ?, price = ?, quantity = ? WHERE id = ?',
-        [name, category, price, quantity, req.params.id],
+    const { name, category, price, quantity, has_variations, variations } = req.body;
+    const hasVarInt = has_variations ? 1 : 0;
+    const db = getDB();
+    
+    db.run(
+        'UPDATE items SET name = ?, category = ?, price = ?, quantity = ?, has_variations = ? WHERE id = ?',
+        [name, category, price, quantity, hasVarInt, req.params.id],
         function (err) {
             if (err) return res.status(500).json({ error: err.message });
-            res.json({ updated: this.changes });
+            
+            // Replace variations
+            db.run('DELETE FROM item_variations WHERE item_id = ?', [req.params.id], (err) => {
+                if (hasVarInt && variations && variations.length > 0) {
+                    const insertVar = db.prepare('INSERT INTO item_variations (item_id, size_label, price) VALUES (?, ?, ?)');
+                    variations.forEach(v => {
+                        insertVar.run(req.params.id, v.sizeLabel, v.price);
+                    });
+                    insertVar.finalize();
+                }
+                res.json({ updated: true });
+            });
         }
     );
 });
@@ -139,6 +184,49 @@ router.post('/admin/login', (req, res) => {
     } else {
         res.status(401).json({ error: 'Invalid credentials' });
     }
+});
+
+// ============================================
+// GALLERY API (PAST EVENTS)
+// ============================================
+
+// Get all gallery images
+router.get('/gallery', (req, res) => {
+    const db = getDB();
+    db.all('SELECT * FROM events_gallery ORDER BY created_at DESC', [], (err, rows) => {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json(rows);
+    });
+});
+
+// Add a gallery image (Admin)
+router.post('/gallery', upload.single('image'), (req, res) => {
+    const { event_name } = req.body;
+    
+    if (!req.file) {
+        return res.status(400).json({ error: 'Image file is required' });
+    }
+    
+    const image_path = '/uploads/' + req.file.filename;
+
+    const db = getDB();
+    db.run(
+        'INSERT INTO events_gallery (event_name, image_path) VALUES (?, ?)',
+        [event_name, image_path],
+        function (err) {
+            if (err) return res.status(500).json({ error: err.message });
+            res.json({ id: this.lastID, event_name, image_path });
+        }
+    );
+});
+
+// Delete a gallery image (Admin)
+router.delete('/gallery/:id', (req, res) => {
+    const db = getDB();
+    db.run('DELETE FROM events_gallery WHERE id = ?', [req.params.id], function (err) {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ deleted: this.changes });
+    });
 });
 
 module.exports = router;

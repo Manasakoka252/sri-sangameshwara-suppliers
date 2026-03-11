@@ -21,7 +21,10 @@
         <div class="checkout-layout">
             <!-- Order Summary -->
             <div class="order-summary card glass-card">
-                <h3>Selected Items</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 2px solid var(--light); padding-bottom: 0.5rem;">
+                    <h3 style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">Selected Items</h3>
+                    <button class="btn btn-sm outline" style="color: var(--danger); border-color: var(--danger); padding: 0.3rem 0.6rem; font-size: 0.8rem;" onclick="clearCart()">Clear All</button>
+                </div>
                 <div id="checkout-items-list" class="checkout-items-list">
                     <!-- Items injected here -->
                 </div>

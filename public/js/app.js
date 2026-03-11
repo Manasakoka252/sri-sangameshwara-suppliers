@@ -2,11 +2,11 @@ const API_URL = '/api';
 
 // State
 let items = [];
-let cart = JSON.parse(localStorage.getItem('rental_cart')) || {};
+let cart = JSON.parse(localStorage.getItem('rental_cart_v2')) || {};
 
 // --- UTILITIES ---
 function saveCart() {
-    localStorage.setItem('rental_cart', JSON.stringify(cart));
+    localStorage.setItem('rental_cart_v2', JSON.stringify(cart));
     updateCartIcon();
 }
 
@@ -49,8 +49,25 @@ function renderItems(categoryOption) {
     }
 
     filtered.forEach(item => {
-        const qty = cart[item.id] || 0;
         const imgPath = item.image ? item.image : 'https://placehold.co/400x300?text=No+Image';
+        
+        // Variations Support
+        let sizeHTML = '';
+        let priceDisplay = `₹${item.price}`;
+        let activeVariationId = null;
+        
+        if (item.has_variations && item.variations && item.variations.length > 0) {
+            sizeHTML = `<div style="margin-bottom:0.8rem">
+                <select id="size-${item.id}" style="width:100%; padding:0.4rem; border-radius:6px; border:1px solid #cbd5e1; font-family:inherit;" onchange="handleSizeChange(${item.id})">
+                    ${item.variations.map(v => `<option value="${v.id}" data-price="${v.price}" data-label="${v.size_label}">${v.size_label}</option>`).join('')}
+                </select>
+            </div>`;
+            priceDisplay = `₹${item.variations[0].price}`;
+            activeVariationId = item.variations[0].id;
+        }
+
+        const cartKey = activeVariationId ? `${item.id}-v${activeVariationId}` : item.id;
+        const currentQty = cart[cartKey] || 0;
 
         const card = document.createElement('div');
         card.className = 'item-card';
@@ -61,12 +78,15 @@ function renderItems(categoryOption) {
             </div>
             <div class="item-details">
                 <h3 class="item-title">${item.name}</h3>
-                <div class="item-price">₹${item.price} <span style="font-size:0.8rem;color:#64748b;font-weight:400">/ day</span></div>
+                ${sizeHTML}
+                <div class="item-price" id="price-display-${item.id}">${priceDisplay} <span style="font-size:0.8rem;color:#64748b;font-weight:400">/ day</span></div>
                 <div class="item-stock" id="stock-${item.id}">Available: ${item.quantity}</div>
                 
-                <div class="qty-controls">
+                <div class="qty-controls" style="display:flex; justify-content:space-between; align-items:center;">
                     <button class="qty-btn" onclick="updateQty(${item.id}, -1)">-</button>
-                    <span class="qty-display" id="qty-${item.id}">${qty}</span>
+                    <input type="number" id="qty-input-${item.id}" value="${currentQty}" 
+                        min="0" style="width:60px; text-align:center; font-weight:700; border:none; background:transparent;"
+                        onchange="setQty(${item.id}, this.value)">
                     <button class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
                 </div>
             </div>
@@ -77,30 +97,64 @@ function renderItems(categoryOption) {
     toggleFloatingCheckout();
 }
 
+function getActiveCartKey(itemId) {
+    const item = items.find(i => i.id === itemId);
+    if (!item) return null;
+    if (item.has_variations && item.variations && item.variations.length > 0) {
+        const select = document.getElementById(`size-${itemId}`);
+        const varId = select ? select.value : item.variations[0].id;
+        return `${itemId}-v${varId}`;
+    }
+    return itemId.toString();
+}
+
+function handleSizeChange(itemId) {
+    const item = items.find(i => i.id === itemId);
+    const select = document.getElementById(`size-${itemId}`);
+    const selectedOption = select.options[select.selectedIndex];
+    const price = selectedOption.dataset.price;
+    document.getElementById(`price-display-${itemId}`).innerHTML = `₹${price} <span style="font-size:0.8rem;color:#64748b;font-weight:400">/ day</span>`;
+    
+    const cartKey = `${itemId}-v${select.value}`;
+    const qty = cart[cartKey] || 0;
+    const input = document.getElementById(`qty-input-${itemId}`);
+    if (input) input.value = qty;
+}
+
 function updateQty(itemId, change) {
     const item = items.find(i => i.id === itemId);
     if (!item) return;
+    
+    const cartKey = getActiveCartKey(itemId);
+    let currentQty = cart[cartKey] || 0;
+    applyNewQty(item, cartKey, currentQty + change);
+}
 
-    let currentQty = cart[itemId] || 0;
-    let newQty = currentQty + change;
+function setQty(itemId, val) {
+    const item = items.find(i => i.id === itemId);
+    if (!item) return;
+    
+    const cartKey = getActiveCartKey(itemId);
+    let newQty = parseInt(val) || 0;
+    applyNewQty(item, cartKey, newQty);
+}
 
+function applyNewQty(item, cartKey, newQty) {
     if (newQty < 0) newQty = 0;
     if (newQty > item.quantity) {
-        alert(`Only ${item.quantity} available in stock.`);
-        return;
+        alert(`Only ${item.quantity} available in total stock.`);
+        newQty = item.quantity;
     }
 
     if (newQty === 0) {
-        delete cart[itemId];
+        delete cart[cartKey];
     } else {
-        cart[itemId] = newQty;
+        cart[cartKey] = newQty;
     }
 
     saveCart();
-
-    // Update UI instantly
-    const qtyDisplay = document.getElementById(`qty-${itemId}`);
-    if (qtyDisplay) qtyDisplay.innerText = newQty;
+    const input = document.getElementById(`qty-input-${item.id}`);
+    if (input) input.value = newQty;
 
     toggleFloatingCheckout();
 }
@@ -168,22 +222,43 @@ async function renderCheckoutItems() {
         checkoutTotalPerDay = 0;
 
         items.forEach(item => {
-            if (cart[item.id]) {
-                const qty = cart[item.id];
-                const lineTotal = item.price * qty;
+            // Find variations in cart for this item
+            Object.keys(cart).forEach(cartKey => {
+                const parts = cartKey.split('-v');
+                const itemId = parseInt(parts[0]);
+                if (itemId !== item.id) return;
+                
+                const varId = parts.length > 1 ? parseInt(parts[1]) : null;
+                const qty = cart[cartKey];
+                
+                let finalPrice = item.price;
+                let displayTitle = item.name;
+                
+                if (varId && item.variations) {
+                    const variation = item.variations.find(v => v.id === varId);
+                    if (variation) {
+                        finalPrice = variation.price;
+                        displayTitle = `${item.name} (${variation.size_label})`;
+                    }
+                }
+                
+                const lineTotal = finalPrice * qty;
                 checkoutTotalPerDay += lineTotal;
 
                 const row = document.createElement('div');
                 row.className = 'checkout-item';
                 row.innerHTML = `
                     <div class="ci-info">
-                        <h4>${item.name}</h4>
-                        <p>₹${item.price} x ${qty}</p>
+                        <h4>${displayTitle}</h4>
+                        <p>₹${finalPrice} x ${qty}</p>
                     </div>
-                    <div class="ci-price">₹${lineTotal}</div>
+                    <div class="ci-price" style="display:flex; align-items:center; gap:1rem;">
+                        <span>₹${lineTotal}</span>
+                        <button class="btn btn-sm outline" style="padding:0.2rem 0.5rem; border-color:#cbd5e1; color:var(--gray); background:transparent;" onclick="removeCartItem('${cartKey}')" title="Remove Item"><i class='bx bx-x' style="font-size:1.2rem;"></i></button>
+                    </div>
                 `;
                 listContainer.appendChild(row);
-            }
+            });
         });
 
         document.getElementById('daily-total').innerText = `₹${checkoutTotalPerDay}`;
@@ -202,6 +277,22 @@ function calculateGrandTotal() {
     }
 }
 
+function clearCart() {
+    if(confirm("Are you sure you want to clear your cart?")) {
+        cart = {};
+        saveCart();
+        renderCheckoutItems();
+    }
+}
+
+function removeCartItem(cartKey) {
+    if(confirm("Remove this item from your booking request?")) {
+        delete cart[cartKey];
+        saveCart();
+        renderCheckoutItems();
+    }
+}
+
 async function submitOrder(openWhatsApp = false) {
     if (Object.keys(cart).length === 0) {
         alert("Your cart is empty!");
@@ -216,11 +307,25 @@ async function submitOrder(openWhatsApp = false) {
         event_date: document.getElementById('eventDate').value,
         rental_days: parseInt(document.getElementById('rentalDays').value),
         total_amount: checkoutTotalPerDay * parseInt(document.getElementById('rentalDays').value),
-        cartItems: Object.keys(cart).map(id => {
+        cartItems: Object.keys(cart).map(cartKey => {
+            const parts = cartKey.split('-v');
+            const itemId = parseInt(parts[0]);
+            const varId = parts.length > 1 ? parseInt(parts[1]) : null;
+            const item = items.find(i => i.id == itemId);
+            let price = item?.price || 0;
+            let sizeLabel = null;
+            if (varId && item.variations) {
+                const v = item.variations.find(v => v.id == varId);
+                if (v) { price = v.price; sizeLabel = v.size_label; }
+            }
+            
             return {
-                id: id,
-                cartQuantity: cart[id],
-                price: items.find(i => i.id == id)?.price || 0
+                id: itemId,
+                variation_id: varId,
+                size_label: sizeLabel,
+                cartQuantity: cart[cartKey],
+                price: price,
+                name: item.name
             }
         })
     };
@@ -239,15 +344,22 @@ async function submitOrder(openWhatsApp = false) {
             saveCart();
 
             if (openWhatsApp) {
-                // Generate WhatsApp Link
-                const waNum = "919703897663"; // Shop owner number
-                let msg = `*New Booking Request! (ID: #${data.orderId})*\n\n`;
-                msg += `*Name:* ${payload.customer_name}\n`;
-                msg += `*Phone:* ${payload.phone}\n`;
-                msg += `*Event Date:* ${payload.event_date}\n`;
-                msg += `*Days:* ${payload.rental_days}\n`;
-                msg += `*Total Amount:* ₹${payload.total_amount}\n\n`;
-                msg += `*Please confirm this order!*`;
+                const waNum = "919703897663"; 
+                let msg = `*Order Request*\n\n`;
+                
+                payload.cartItems.forEach(item => {
+                    msg += `Item: ${item.name}\n`;
+                    if (item.size_label) msg += `Size: ${item.size_label}\n`;
+                    msg += `Quantity: ${item.cartQuantity}\n\n`;
+                });
+
+                msg += `Rental Days: ${payload.rental_days}\n`;
+                msg += `Event Date: ${payload.event_date}\n\n`;
+                msg += `Customer: ${payload.customer_name}\n`;
+                msg += `Phone: ${payload.phone}\n`;
+                if(payload.address) {
+                    msg += `Address: ${payload.address}\n`;
+                }
 
                 const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`;
                 window.open(waUrl, '_blank');

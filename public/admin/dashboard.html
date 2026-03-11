@@ -23,6 +23,7 @@
             <li class="active" onclick="switchTab('orders', this)"><i class='bx bx-list-ul'></i> <span>Orders</span>
             </li>
             <li onclick="switchTab('inventory', this)"><i class='bx bx-box'></i> <span>Inventory</span></li>
+            <li onclick="switchTab('gallery', this)"><i class='bx bx-images'></i> <span>Event Gallery</span></li>
             <li onclick="logout()"><i class='bx bx-log-out'></i> <span>Logout</span></li>
         </ul>
     </aside>
@@ -98,6 +99,20 @@
                 </div>
             </section>
 
+            <!-- Gallery Tab -->
+            <section id="gallery-tab" class="tab-content">
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <h3>Past Events Gallery</h3>
+                        <button class="btn btn-secondary btn-sm" onclick="showAddGalleryModal()"><i class='bx bx-upload'></i> Upload Photo</button>
+                    </div>
+                    <div id="gallery-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; padding: 1rem;">
+                        <!-- Gallery items injected here -->
+                        <p class="text-center" style="grid-column: 1/-1;">Loading gallery...</p>
+                    </div>
+                </div>
+            </section>
+
         </div>
     </main>
 
@@ -121,15 +136,31 @@
                     </select>
                 </div>
                 <div class="input-group-row">
-                    <div class="input-group half">
+                    <div class="input-group half" id="single-price-group">
                         <label>Price (per day)</label>
                         <input type="number" id="itemPrice" required min="0">
                     </div>
                     <div class="input-group half">
-                        <label>Initial Stock</label>
+                        <label>Total Initial Stock</label>
                         <input type="number" id="itemStock" required min="0">
                     </div>
                 </div>
+
+                <div class="input-group" style="margin-top:0.5rem; margin-bottom:1rem;">
+                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
+                        <input type="checkbox" id="itemHasVariations" onchange="toggleVariations()">
+                        <strong>Enable Size Options</strong>
+                    </label>
+                </div>
+
+                <div id="variations-container" style="display:none; background:#f8fafc; padding:1rem; border-radius:8px; margin-bottom:1rem; border:1px solid #cbd5e1;">
+                    <h4 style="margin-bottom:0.8rem; font-size:0.9rem;">Size Variations</h4>
+                    <div id="variations-list">
+                        <!-- rows injected here -->
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm outline mt-1" onclick="addVariationRow()">+ Add Size</button>
+                </div>
+
                 <div class="input-group">
                     <label>Image Upload</label>
                     <input type="file" id="itemImage" accept="image/*">
@@ -141,6 +172,27 @@
                     <button type="submit" class="btn btn-primary flex-1">Save Item</button>
                     <button type="button" class="btn btn-secondary flex-1"
                         onclick="closeModal('item-modal')">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Gallery Item Modal -->
+    <div id="gallery-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="gallery-modal-title">Add Event Photo</h3>
+            <form id="gallery-form" enctype="multipart/form-data">
+                <div class="input-group">
+                    <label>Event Name / Description</label>
+                    <input type="text" id="galleryEventName" required placeholder="e.g. Ramesh's Wedding Stage">
+                </div>
+                <div class="input-group">
+                    <label>Event Photo</label>
+                    <input type="file" id="galleryImage" accept="image/*" required>
+                </div>
+                <div class="d-flex mt-2" style="gap:1rem;">
+                    <button type="submit" class="btn btn-success flex-1">Upload Photo</button>
+                    <button type="button" class="btn btn-secondary flex-1" onclick="closeModal('gallery-modal')">Cancel</button>
                 </div>
             </form>
         </div>

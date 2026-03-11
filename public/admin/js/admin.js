@@ -40,6 +40,7 @@ function switchTab(tabId, el) {
 
     if (tabId === 'orders') fetchOrders();
     if (tabId === 'inventory') fetchInventory();
+    if (tabId === 'gallery') fetchGallery();
 }
 
 function logout() {
@@ -69,12 +70,17 @@ async function fetchInventory() {
 
         inventoryItems.forEach(item => {
             const imgPath = item.image ? `../${item.image}` : 'https://placehold.co/50x50';
+            let priceText = `₹${item.price}`;
+            if (item.has_variations && item.variations && item.variations.length > 0) {
+                const minPrice = Math.min(...item.variations.map(v => v.price));
+                priceText = `From ₹${minPrice}<br><small class="text-gray">${item.variations.length} sizes</small>`;
+            }
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td><img src="${imgPath}" class="item-thumb" alt="Item"></td>
                 <td><strong>${item.name}</strong></td>
                 <td>${item.category}</td>
-                <td>₹${item.price}</td>
+                <td>${priceText}</td>
                 <td>${item.quantity}</td>
                 <td>
                     <button class="action-btn" onclick="editItem(${item.id})" title="Edit"><i class='bx bx-edit'></i></button>
@@ -93,6 +99,11 @@ function showAddItemModal() {
     document.getElementById('item-form').reset();
     document.getElementById('edit-item-id').value = '';
     document.getElementById('edit-img-notice').style.display = 'none';
+    
+    document.getElementById('itemHasVariations').checked = false;
+    document.getElementById('variations-list').innerHTML = '';
+    toggleVariations();
+    
     document.getElementById('item-modal').style.display = 'flex';
 }
 
@@ -103,17 +114,31 @@ if (itemForm) {
         const id = document.getElementById('edit-item-id').value;
         const name = document.getElementById('itemName').value;
         const category = document.getElementById('itemCategory').value;
-        const price = document.getElementById('itemPrice').value;
+        let price = document.getElementById('itemPrice').value;
         const quantity = document.getElementById('itemStock').value;
         const imageFile = document.getElementById('itemImage').files[0];
+        
+        const has_variations = document.getElementById('itemHasVariations').checked;
+        let variations = [];
+        if (has_variations) {
+            const rows = document.querySelectorAll('.variation-row');
+            rows.forEach(r => {
+                const sl = r.querySelector('.var-size').value;
+                const sp = r.querySelector('.var-price').value;
+                if (sl && sp) variations.push({ sizeLabel: sl, price: parseFloat(sp) });
+            });
+            if (variations.length > 0) price = variations[0].price; // fallback main price
+        } else if (!price) {
+            price = 0;
+        }
 
         try {
             if (id) {
-                // Update existing item (Simplified update without image change for now, easily extendable later)
+                // Update existing item 
                 await fetch(`${API_URL}/items/${id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, category, price, quantity })
+                    body: JSON.stringify({ name, category, price, quantity, has_variations, variations })
                 });
             } else {
                 // Add new item with image
@@ -122,6 +147,8 @@ if (itemForm) {
                 formData.append('category', category);
                 formData.append('price', price);
                 formData.append('quantity', quantity);
+                formData.append('has_variations', has_variations);
+                formData.append('variations', JSON.stringify(variations));
                 if (imageFile) formData.append('image', imageFile);
 
                 await fetch(`${API_URL}/items`, {
@@ -149,6 +176,18 @@ function editItem(id) {
     document.getElementById('itemCategory').value = item.category;
     document.getElementById('itemPrice').value = item.price;
     document.getElementById('itemStock').value = item.quantity;
+
+    const list = document.getElementById('variations-list');
+    list.innerHTML = '';
+    if (item.has_variations) {
+        document.getElementById('itemHasVariations').checked = true;
+        if (item.variations) {
+            item.variations.forEach(v => addVariationRow(v.size_label, v.price));
+        }
+    } else {
+        document.getElementById('itemHasVariations').checked = false;
+    }
+    toggleVariations();
 
     document.getElementById('edit-img-notice').style.display = 'block';
     document.getElementById('item-modal').style.display = 'flex';
@@ -258,5 +297,122 @@ async function updateOrderStatus(status) {
     } catch (err) {
         console.error('Failed to update status', err);
         alert('Action failed.');
+    }
+}
+
+// --- VARIATIONS HELPER ---
+function toggleVariations() {
+    const isChecked = document.getElementById('itemHasVariations').checked;
+    const priceInput = document.getElementById('itemPrice');
+    const singlePriceGroup = document.getElementById('single-price-group');
+    const varContainer = document.getElementById('variations-container');
+
+    if (isChecked) {
+        singlePriceGroup.style.display = 'none';
+        priceInput.removeAttribute('required');
+        varContainer.style.display = 'block';
+        if(document.querySelectorAll('.variation-row').length === 0) addVariationRow();
+    } else {
+        singlePriceGroup.style.display = 'block';
+        priceInput.setAttribute('required', 'true');
+        varContainer.style.display = 'none';
+    }
+}
+
+function addVariationRow(sizeLabel = '', price = '') {
+    const list = document.getElementById('variations-list');
+    const row = document.createElement('div');
+    row.className = 'input-group-row variation-row mb-1';
+    row.style.marginBottom = '0.5rem';
+    row.style.alignItems = 'flex-end';
+    row.innerHTML = `
+        <div class="input-group half" style="margin-bottom:0">
+            <label>Size Label</label>
+            <input type="text" class="var-size" value="${sizeLabel}" placeholder="e.g. 20L" required>
+        </div>
+        <div class="input-group half" style="margin-bottom:0">
+            <label>Price</label>
+            <input type="number" class="var-price" value="${price}" placeholder="e.g. 200" required min="0">
+        </div>
+        <button type="button" class="btn outline" style="padding:0.6rem 1rem; border-color:#cbd5e1; background:var(--white)" onclick="this.parentElement.remove()"><i class='bx bx-trash text-gray'></i></button>
+    `;
+    list.appendChild(row);
+}
+
+// ============================================
+// GALLERY LOGIC (PAST EVENTS)
+// ============================================
+
+function showAddGalleryModal() {
+    document.getElementById('gallery-form').reset();
+    document.getElementById('gallery-modal').style.display = 'flex';
+}
+
+async function fetchGallery() {
+    try {
+        const res = await fetch(`${API_URL}/gallery`);
+        const galleryItems = await res.json();
+        const grid = document.getElementById('gallery-grid');
+        if (!grid) return;
+
+        grid.innerHTML = '';
+        if (galleryItems.length === 0) {
+            grid.innerHTML = '<p class="text-center" style="grid-column: 1/-1;">No photos uploaded yet. Click Upload Photo above.</p>';
+            return;
+        }
+
+        galleryItems.forEach(item => {
+            const card = document.createElement('div');
+            card.style.border = '1px solid #cbd5e1';
+            card.style.borderRadius = '8px';
+            card.style.padding = '0.5rem';
+            card.style.position = 'relative';
+            card.innerHTML = `
+                <img src="..${item.image_path}" style="width:100%; height:160px; object-fit:cover; border-radius:6px; margin-bottom:0.5rem;" alt="${item.event_name}">
+                <p style="font-weight:600; font-size:0.9rem; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.event_name}</p>
+                <button class="btn btn-sm" style="position:absolute; top:0.8rem; right:0.8rem; background:var(--danger); color:white; padding:0.2rem 0.5rem;" onclick="deleteGalleryItem(${item.id})">
+                    <i class='bx bx-trash'></i>
+                </button>
+            `;
+            grid.appendChild(card);
+        });
+    } catch (err) {
+        console.error('Failed to fetch gallery', err);
+    }
+}
+
+const galleryForm = document.getElementById('gallery-form');
+if (galleryForm) {
+    galleryForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const eventName = document.getElementById('galleryEventName').value;
+        const imageFile = document.getElementById('galleryImage').files[0];
+
+        const formData = new FormData();
+        formData.append('event_name', eventName);
+        if (imageFile) formData.append('image', imageFile);
+
+        try {
+            await fetch(`${API_URL}/gallery`, {
+                method: 'POST',
+                body: formData
+            });
+
+            closeModal('gallery-modal');
+            fetchGallery();
+        } catch (err) {
+            console.error('Failed to upload photo', err);
+            alert('Failed to upload photo.');
+        }
+    });
+}
+
+async function deleteGalleryItem(id) {
+    if (!confirm('Are you sure you want to delete this photo forever?')) return;
+    try {
+        await fetch(`${API_URL}/gallery/${id}`, { method: 'DELETE' });
+        fetchGallery();
+    } catch (err) {
+        console.error('Failed to delete photo', err);
     }
 }
