@@ -24,42 +24,10 @@ A complete web application for an event management and catering equipment rental
 - **Database**: PostgreSQL (hosted on Supabase).
 - **File Storage**: Cloudinary (via `multer-storage-cloudinary` for uploading item images and gallery photos).
 
-## Setup Instructions
+## Access the Application
 
-1. **Clone the repository:**
-   ```bash
-   git clone <repository-url>
-   cd shop
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-3. **Configure Environment Variables:**
-   Create a `.env` file in the root directory and add your credentials:
-   ```env
-   DATABASE_URL=postgresql://user:password@host:port/database
-   CLOUDINARY_CLOUD_NAME=your_cloud_name
-   CLOUDINARY_API_KEY=your_api_key
-   CLOUDINARY_API_SECRET=your_api_secret
-   PORT=3000
-   ```
-
-4. **Run the Application:**
-   Start the server:
-   ```bash
-   npm start
-   ```
-   Or use nodemon for development:
-   ```bash
-   npm run dev
-   ```
-
-5. **Access the Application:**
-   - Storefront: `http://localhost:3000/`
-   - Admin Login: `http://localhost:3000/admin/login.html` (Default credentials configured in `server.js` or `api.js`)
+- **Live Storefront Website**: [Insert Customer Website URL Here]
+- **Admin Portal**: [Insert Admin Portal URL Here]
 
 ## License
 &copy; 2026 Sri Sangameshwara Suppliers. All Rights Reserved.
