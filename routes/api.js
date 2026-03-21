@@ -9,9 +9,10 @@ require("dotenv").config();
 
 // Configure Cloudinary
 cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME || "dbemzj5th",
+  api_key: process.env.CLOUDINARY_API_KEY || "795447794756588",
+  api_secret:
+    process.env.CLOUDINARY_API_SECRET || "5zoF1GmT_ZRJ8ptTrIyOLPG-diA",
 });
 
 const storage = new CloudinaryStorage({
