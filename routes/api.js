@@ -1,189 +1,232 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const multer = require('multer');
-const path = require('path');
-const { getDB } = require('../db/database');
+const multer = require("multer");
+const { CloudinaryStorage } = require("multer-storage-cloudinary");
+const cloudinary = require("cloudinary").v2;
+const path = require("path");
+const { getDB } = require("../db/database");
+require("dotenv").config();
 
-const fs = require('fs');
+// Configure Cloudinary
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME || "dbemzj5th",
+  api_key: process.env.CLOUDINARY_API_KEY || "795447794756588",
+  api_secret:
+    process.env.CLOUDINARY_API_SECRET || "5zoF1GmT_ZRJ8ptTrIyOLPG-diA",
+});
 
-// Determine local vs production paths
-const uploadsDirOriginal = path.join(__dirname, '../public/uploads');
-const uploadsDirPersistent = process.env.RENDER_DISK_PATH ? path.join(process.env.RENDER_DISK_PATH, 'uploads') : uploadsDirOriginal;
-
-// Ensure upload directory exists
-if (!fs.existsSync(uploadsDirPersistent)) {
-    fs.mkdirSync(uploadsDirPersistent, { recursive: true });
-}
-
-// Configure Multer for image uploads
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => cb(null, uploadsDirPersistent),
-    filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
+const storage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: "shop_uploads",
+    allowed_formats: ["jpg", "jpeg", "png", "webp"],
+  },
 });
 const upload = multer({ storage });
 
 // --- ITEMS API ---
 
 // Get all items
-router.get('/items', (req, res) => {
-    const db = getDB();
-    db.all('SELECT * FROM items', [], (err, items) => {
-        if (err) return res.status(500).json({ error: err.message });
-        
-        db.all('SELECT * FROM item_variations', [], (err, variations) => {
-            if (err) return res.status(500).json({ error: err.message });
-            
-            // Attach variations to each item
-            items.forEach(item => {
-                item.variations = variations.filter(v => v.item_id === item.id);
-            });
-            
-            res.json(items);
-        });
+router.get("/items", async (req, res) => {
+  const db = getDB();
+  try {
+    const { rows: items } = await db.query("SELECT * FROM items");
+    const { rows: variations } = await db.query(
+      "SELECT * FROM item_variations",
+    );
+
+    // Attach variations to each item
+    items.forEach((item) => {
+      item.variations = variations.filter((v) => v.item_id === item.id);
     });
+
+    res.json(items);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Add an item (Admin)
-router.post('/items', upload.single('image'), (req, res) => {
-    const { name, category, price, quantity, has_variations } = req.body;
-    const hasVarInt = has_variations === 'true' ? 1 : 0;
-    let variations = [];
-    try {
-        if (req.body.variations) variations = JSON.parse(req.body.variations);
-    } catch(e) {}
-    
-    const image = req.file ? '/uploads/' + req.file.filename : null;
+router.post("/items", upload.single("image"), async (req, res) => {
+  const { name, category, price, quantity, has_variations } = req.body;
+  const hasVarInt = has_variations === "true" ? 1 : 0;
+  let variations = [];
+  try {
+    if (req.body.variations) variations = JSON.parse(req.body.variations);
+  } catch (e) {}
 
-    const db = getDB();
-    db.run(
-        'INSERT INTO items (name, category, price, quantity, image, has_variations) VALUES (?, ?, ?, ?, ?, ?)',
-        [name, category, price, quantity, image, hasVarInt],
-        function (err) {
-            if (err) return res.status(500).json({ error: err.message });
-            
-            const itemId = this.lastID;
-            if (hasVarInt && variations.length > 0) {
-                const insertVar = db.prepare('INSERT INTO item_variations (item_id, size_label, price) VALUES (?, ?, ?)');
-                variations.forEach(v => {
-                    insertVar.run(itemId, v.sizeLabel, v.price);
-                });
-                insertVar.finalize();
-            }
-            
-            res.json({ id: itemId });
-        }
+  const image = req.file ? req.file.path : null;
+
+  const db = getDB();
+  try {
+    const { rows } = await db.query(
+      "INSERT INTO items (name, category, price, quantity, image, has_variations) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+      [name, category, price, quantity, image, hasVarInt],
     );
+    const itemId = rows[0].id;
+
+    if (hasVarInt && variations.length > 0) {
+      for (let v of variations) {
+        await db.query(
+          "INSERT INTO item_variations (item_id, size_label, price) VALUES ($1, $2, $3)",
+          [itemId, v.sizeLabel, v.price],
+        );
+      }
+    }
+
+    res.json({ id: itemId });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Delete an item (Admin)
-router.delete('/items/:id', (req, res) => {
-    const db = getDB();
-    db.run('DELETE FROM item_variations WHERE item_id = ?', [req.params.id], (err) => {
-        db.run('DELETE FROM items WHERE id = ?', [req.params.id], function (err) {
-            if (err) return res.status(500).json({ error: err.message });
-            res.json({ deleted: this.changes });
-        });
-    });
+router.delete("/items/:id", async (req, res) => {
+  const db = getDB();
+  try {
+    await db.query("DELETE FROM item_variations WHERE item_id = $1", [
+      req.params.id,
+    ]);
+    const result = await db.query("DELETE FROM items WHERE id = $1", [
+      req.params.id,
+    ]);
+    res.json({ deleted: result.rowCount });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Update item stock/price (Admin)
-router.put('/items/:id', (req, res) => {
-    const { name, category, price, quantity, has_variations, variations } = req.body;
-    const hasVarInt = has_variations ? 1 : 0;
-    const db = getDB();
-    
-    db.run(
-        'UPDATE items SET name = ?, category = ?, price = ?, quantity = ?, has_variations = ? WHERE id = ?',
-        [name, category, price, quantity, hasVarInt, req.params.id],
-        function (err) {
-            if (err) return res.status(500).json({ error: err.message });
-            
-            // Replace variations
-            db.run('DELETE FROM item_variations WHERE item_id = ?', [req.params.id], (err) => {
-                if (hasVarInt && variations && variations.length > 0) {
-                    const insertVar = db.prepare('INSERT INTO item_variations (item_id, size_label, price) VALUES (?, ?, ?)');
-                    variations.forEach(v => {
-                        insertVar.run(req.params.id, v.sizeLabel, v.price);
-                    });
-                    insertVar.finalize();
-                }
-                res.json({ updated: true });
-            });
-        }
+router.put("/items/:id", async (req, res) => {
+  const { name, category, price, quantity, has_variations, variations } =
+    req.body;
+  const hasVarInt = has_variations ? 1 : 0;
+  const db = getDB();
+
+  try {
+    await db.query(
+      "UPDATE items SET name = $1, category = $2, price = $3, quantity = $4, has_variations = $5 WHERE id = $6",
+      [name, category, price, quantity, hasVarInt, req.params.id],
     );
+
+    // Replace variations
+    await db.query("DELETE FROM item_variations WHERE item_id = $1", [
+      req.params.id,
+    ]);
+    if (hasVarInt && variations && variations.length > 0) {
+      for (let v of variations) {
+        await db.query(
+          "INSERT INTO item_variations (item_id, size_label, price) VALUES ($1, $2, $3)",
+          [req.params.id, v.sizeLabel, v.price],
+        );
+      }
+    }
+    res.json({ updated: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // --- ORDERS API ---
 
 // Submit a new order
-router.post('/orders', (req, res) => {
-    const { customer_name, phone, address, event_location, event_date, rental_days, total_amount, cartItems } = req.body;
-    const db = getDB();
+router.post("/orders", async (req, res) => {
+  const {
+    customer_name,
+    phone,
+    address,
+    event_location,
+    event_date,
+    rental_days,
+    total_amount,
+    cartItems,
+  } = req.body;
+  const db = getDB();
 
-    db.run(
-        `INSERT INTO orders 
-        (customer_name, phone, address, event_location, event_date, rental_days, total_amount) 
-        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [customer_name, phone, address, event_location, event_date, rental_days, total_amount],
-        function (err) {
-            if (err) return res.status(500).json({ error: err.message });
-
-            const orderId = this.lastID;
-
-            // Insert order items
-            const insertItem = db.prepare('INSERT INTO order_items (order_id, item_id, quantity, price_at_booking) VALUES (?, ?, ?, ?)');
-            cartItems.forEach(item => {
-                insertItem.run(orderId, item.id, item.cartQuantity, item.price);
-            });
-            insertItem.finalize();
-
-            res.json({ orderId, status: 'success' });
-        }
+  try {
+    const { rows } = await db.query(
+      `INSERT INTO orders 
+            (customer_name, phone, address, event_location, event_date, rental_days, total_amount) 
+            VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [
+        customer_name,
+        phone,
+        address,
+        event_location,
+        event_date,
+        rental_days,
+        total_amount,
+      ],
     );
+    const orderId = rows[0].id;
+
+    // Insert order items
+    for (let item of cartItems) {
+      await db.query(
+        "INSERT INTO order_items (order_id, item_id, quantity, price_at_booking) VALUES ($1, $2, $3, $4)",
+        [orderId, item.id, item.cartQuantity, item.price],
+      );
+    }
+
+    res.json({ orderId, status: "success" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Get all orders (Admin)
-router.get('/orders', (req, res) => {
-    getDB().all('SELECT * FROM orders ORDER BY created_at DESC', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json(rows);
-    });
+router.get("/orders", async (req, res) => {
+  try {
+    const { rows } = await getDB().query(
+      "SELECT * FROM orders ORDER BY created_at DESC",
+    );
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Update order status (Admin confirms/rejects)
-router.put('/orders/:id/status', (req, res) => {
-    const { status } = req.body;
-    const orderId = req.params.id;
-    const db = getDB();
+router.put("/orders/:id/status", async (req, res) => {
+  const { status } = req.body;
+  const orderId = req.params.id;
+  const db = getDB();
 
-    db.run('UPDATE orders SET status = ? WHERE id = ?', [status, orderId], function (err) {
-        if (err) return res.status(500).json({ error: err.message });
+  try {
+    const result = await db.query(
+      "UPDATE orders SET status = $1 WHERE id = $2",
+      [status, orderId],
+    );
 
-        // If 'confirmed', deduct inventory
-        if (status === 'confirmed') {
-            db.all('SELECT item_id, quantity FROM order_items WHERE order_id = ?', [orderId], (err, items) => {
-                if (!err && items) {
-                    const updateItem = db.prepare('UPDATE items SET quantity = quantity - ? WHERE id = ?');
-                    items.forEach(item => {
-                        updateItem.run(item.quantity, item.item_id);
-                    });
-                    updateItem.finalize();
-                }
-            });
-        }
+    // If 'confirmed', deduct inventory
+    if (status === "confirmed") {
+      const { rows: items } = await db.query(
+        "SELECT item_id, quantity FROM order_items WHERE order_id = $1",
+        [orderId],
+      );
+      for (let item of items) {
+        await db.query(
+          "UPDATE items SET quantity = quantity - $1 WHERE id = $2",
+          [item.quantity, item.item_id],
+        );
+      }
+    }
 
-        res.json({ updated: this.changes });
-    });
+    res.json({ updated: result.rowCount });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Simple Admin Login (Mock for minimal setup, session handled on client side in this simplified version)
-router.post('/admin/login', (req, res) => {
-    const { username, password } = req.body;
-    if (username === 'admin' && password === 'admin123') { // Hardcoded for simplified project
-        res.json({ token: 'admin-token-123' });
-    } else {
-        res.status(401).json({ error: 'Invalid credentials' });
-    }
+router.post("/admin/login", (req, res) => {
+  const { username, password } = req.body;
+  if (username === "admin" && password === "admin123") {
+    // Hardcoded for simplified project
+    res.json({ token: "admin-token-123" });
+  } else {
+    res.status(401).json({ error: "Invalid credentials" });
+  }
 });
 
 // ============================================
@@ -191,42 +234,50 @@ router.post('/admin/login', (req, res) => {
 // ============================================
 
 // Get all gallery images
-router.get('/gallery', (req, res) => {
-    const db = getDB();
-    db.all('SELECT * FROM events_gallery ORDER BY created_at DESC', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json(rows);
-    });
+router.get("/gallery", async (req, res) => {
+  try {
+    const { rows } = await getDB().query(
+      "SELECT * FROM events_gallery ORDER BY created_at DESC",
+    );
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Add a gallery image (Admin)
-router.post('/gallery', upload.single('image'), (req, res) => {
-    const { event_name } = req.body;
-    
-    if (!req.file) {
-        return res.status(400).json({ error: 'Image file is required' });
-    }
-    
-    const image_path = '/uploads/' + req.file.filename;
+router.post("/gallery", upload.single("image"), async (req, res) => {
+  const { event_name } = req.body;
 
-    const db = getDB();
-    db.run(
-        'INSERT INTO events_gallery (event_name, image_path) VALUES (?, ?)',
-        [event_name, image_path],
-        function (err) {
-            if (err) return res.status(500).json({ error: err.message });
-            res.json({ id: this.lastID, event_name, image_path });
-        }
+  if (!req.file) {
+    return res.status(400).json({ error: "Image file is required" });
+  }
+
+  const image_path = req.file.path;
+
+  const db = getDB();
+  try {
+    const { rows } = await db.query(
+      "INSERT INTO events_gallery (event_name, image_path) VALUES ($1, $2) RETURNING id",
+      [event_name, image_path],
     );
+    res.json({ id: rows[0].id, event_name, image_path });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Delete a gallery image (Admin)
-router.delete('/gallery/:id', (req, res) => {
-    const db = getDB();
-    db.run('DELETE FROM events_gallery WHERE id = ?', [req.params.id], function (err) {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json({ deleted: this.changes });
-    });
+router.delete("/gallery/:id", async (req, res) => {
+  try {
+    const result = await getDB().query(
+      "DELETE FROM events_gallery WHERE id = $1",
+      [req.params.id],
+    );
+    res.json({ deleted: result.rowCount });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 module.exports = router;
