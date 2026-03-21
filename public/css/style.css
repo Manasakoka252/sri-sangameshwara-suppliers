@@ -398,6 +398,8 @@ h1, h2, h3 { font-weight: 700; line-height: 1.2; }
     border-radius: var(--radius);
     max-width: 500px;
     width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
     box-shadow: 0 20px 40px rgba(0,0,0,0.2);
     animation: scaleUp 0.3s ease;
 }
