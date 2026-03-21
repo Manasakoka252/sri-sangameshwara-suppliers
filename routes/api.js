@@ -220,7 +220,9 @@ router.put("/orders/:id/status", async (req, res) => {
 
 // Simple Admin Login (Mock for minimal setup, session handled on client side in this simplified version)
 router.post("/admin/login", (req, res) => {
-  const { username, password } = req.body;
+  const username = (req.body.username || "").trim().toLowerCase();
+  const password = (req.body.password || "").trim();
+  
   if (username === "admin" && password === "admin123") {
     // Hardcoded for simplified project
     res.json({ token: "admin-token-123" });
