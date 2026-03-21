@@ -26,8 +26,8 @@ A complete web application for an event management and catering equipment rental
 
 ## Access the Application
 
-- **Live Storefront Website**: [Insert Customer Website URL Here]
-- **Admin Portal**: [Insert Admin Portal URL Here]
+- **Live Storefront Website**: [https://sri-sangameshwara-suppliers.onrender.com](https://sri-sangameshwara-suppliers.onrender.com)
+- **Admin Portal**: [https://sri-sangameshwara-suppliers.onrender.com/admin/login.html](https://sri-sangameshwara-suppliers.onrender.com/admin/login.html)
 
 ## License
 &copy; 2026 Sri Sangameshwara Suppliers. All Rights Reserved.
