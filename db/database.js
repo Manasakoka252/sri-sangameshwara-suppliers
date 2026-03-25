@@ -22,6 +22,7 @@ const initDB = () => {
                 image TEXT,
                 has_variations INTEGER DEFAULT 0
             )`);
+      await pool.query(`ALTER TABLE items ENABLE ROW LEVEL SECURITY;`);
 
       // Create Item Variations Table
       await pool.query(`CREATE TABLE IF NOT EXISTS item_variations (
@@ -31,6 +32,7 @@ const initDB = () => {
                 price REAL NOT NULL,
                 FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
             )`);
+      await pool.query(`ALTER TABLE item_variations ENABLE ROW LEVEL SECURITY;`);
 
       // Create Orders Table
       await pool.query(`CREATE TABLE IF NOT EXISTS orders (
@@ -45,6 +47,7 @@ const initDB = () => {
                 status TEXT DEFAULT 'pending',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )`);
+      await pool.query(`ALTER TABLE orders ENABLE ROW LEVEL SECURITY;`);
 
       // Create Events Gallery Table
       await pool.query(`CREATE TABLE IF NOT EXISTS events_gallery (
@@ -53,6 +56,7 @@ const initDB = () => {
                 image_path TEXT NOT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )`);
+      await pool.query(`ALTER TABLE events_gallery ENABLE ROW LEVEL SECURITY;`);
 
       // Create Order_Items Table (Many-to-Many mapping with quantities)
       await pool.query(`CREATE TABLE IF NOT EXISTS order_items (
@@ -63,8 +67,9 @@ const initDB = () => {
                 FOREIGN KEY(order_id) REFERENCES orders(id),
                 FOREIGN KEY(item_id) REFERENCES items(id)
             )`);
+      await pool.query(`ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;`);
 
-      console.log("PostgreSQL Database initialized successfully");
+      console.log("PostgreSQL Database initialized successfully with RLS enabled");
       resolve();
     } catch (err) {
       console.error("Error initializing PostgreSQL database:", err);
